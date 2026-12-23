@@ -1,0 +1,198 @@
+From ba2a5020905dcf0a356031529830764c1081190a Mon Sep 17 00:00:00 2001
+From: jorisdejosselin <joris@joict.nl>
+Date: Wed, 23 Dec 2026 12:01:02 +0100
+Subject: [PATCH] fix: resume a game on the display it was started on
+
+Resume always asked the host for a physical display. When the game runs on a virtual one, the host then captures nothing and the client reports that no video was received. Remember per host which kind of display the last game was started with.
+---
+ app/src/main/java/com/limelight/AppView.java  | 10 ++++--
+ app/src/main/java/com/limelight/PcView.java   |  2 +-
+ .../com/limelight/ShortcutTrampoline.java     |  3 +-
+ .../com/limelight/utils/ServerHelper.java     | 16 +++++++++
+ .../limelight/utils/VirtualDisplayMemory.java | 30 ++++++++++++++++
+ .../utils/VirtualDisplayMemoryTest.java       | 36 +++++++++++++++++++
+ 6 files changed, 92 insertions(+), 5 deletions(-)
+ create mode 100644 app/src/main/java/com/limelight/utils/VirtualDisplayMemory.java
+ create mode 100644 app/src/test/java/com/limelight/utils/VirtualDisplayMemoryTest.java
+
+diff --git a/app/src/main/java/com/limelight/AppView.java b/app/src/main/java/com/limelight/AppView.java
+index 999b612d..b1e8a1ce 100755
+--- a/app/src/main/java/com/limelight/AppView.java
++++ b/app/src/main/java/com/limelight/AppView.java
+@@ -571,6 +571,11 @@ public class AppView extends AppCompatActivity implements AdapterFragmentCallbac
+ 
+             case START_OR_RESUME_ID:
+             case START_WITH_VDISPLAY: {
++                if (lastRunningAppId == app.app.getAppId()) {
++                    ServerHelper.doResume(AppView.this, app.app, computer, managerBinder);
++                    return true;
++                }
++
+                 boolean withVDiaplay = itemId == START_WITH_VDISPLAY;
+                 if (withVDiaplay && !(computer.vDisplaySupported && computer.vDisplayDriverReady)) {
+                     UiHelper.displayVdisplayConfirmationDialog(
+@@ -580,7 +585,6 @@ public class AppView extends AppCompatActivity implements AdapterFragmentCallbac
+                             null
+                     );
+                 } else {
+-                    // Resume is the same as start for us
+                     ServerHelper.doStart(AppView.this, app.app, computer, managerBinder, withVDiaplay);
+                 }
+                 return true;
+@@ -855,7 +859,7 @@ public class AppView extends AppCompatActivity implements AdapterFragmentCallbac
+ 
+         View resumeButton = findViewById(R.id.runningResume);
+         resumeButton.setOnClickListener(v ->
+-                ServerHelper.doStart(AppView.this, runningApp.app, computer, managerBinder, false));
++                ServerHelper.doResume(AppView.this, runningApp.app, computer, managerBinder));
+         findViewById(R.id.runningQuit).setOnClickListener(v -> confirmQuit(runningApp));
+ 
+         banner.setVisibility(View.VISIBLE);
+@@ -890,7 +894,7 @@ public class AppView extends AppCompatActivity implements AdapterFragmentCallbac
+                 // Only open the context menu if something is running, otherwise start it
+                 if (lastRunningAppId != 0) {
+                     if (prefConfig.resumeWithoutConfirm && lastRunningAppId == app.app.getAppId()) {
+-                        ServerHelper.doStart(AppView.this, app.app, computer, managerBinder, prefConfig.useVirtualDisplay);
++                        ServerHelper.doResume(AppView.this, app.app, computer, managerBinder);
+                     } else {
+                         ContextMenuPanel.show(AppView.this, (AbsListView) arg0, arg1);
+                     }
+diff --git a/app/src/main/java/com/limelight/PcView.java b/app/src/main/java/com/limelight/PcView.java
+index 80ef2c50..f5e3ca4b 100755
+--- a/app/src/main/java/com/limelight/PcView.java
++++ b/app/src/main/java/com/limelight/PcView.java
+@@ -971,7 +971,7 @@ public class PcView extends AppCompatActivity implements AdapterFragmentCallback
+             return;
+         }
+ 
+-        ServerHelper.doStart(this, new NvApp("app", null, details.runningGameId, false), details, managerBinder, false);
++        ServerHelper.doResume(this, new NvApp("app", null, details.runningGameId, false), details, managerBinder);
+     }
+ 
+     private void quitRunningApp(ComputerDetails details) {
+diff --git a/app/src/main/java/com/limelight/ShortcutTrampoline.java b/app/src/main/java/com/limelight/ShortcutTrampoline.java
+index 34930a61..2e509517 100755
+--- a/app/src/main/java/com/limelight/ShortcutTrampoline.java
++++ b/app/src/main/java/com/limelight/ShortcutTrampoline.java
+@@ -196,7 +196,8 @@ public class ShortcutTrampoline extends AppCompatActivity {
+                                                 // If a game is running, we'll make the stream the top level activity
+                                                 if (details.runningGameId != 0) {
+                                                     intentStack.add(ServerHelper.createStartIntent(ShortcutTrampoline.this,
+-                                                            new NvApp(null, null, details.runningGameId, false), details, managerBinder, prefConfig.useVirtualDisplay));
++                                                            new NvApp(null, null, details.runningGameId, false), details, managerBinder,
++                                                            ServerHelper.resumesOnVDisplay(ShortcutTrampoline.this, details, details.runningGameId)));
+                                                 }
+ 
+                                                 // Now start the activities
+diff --git a/app/src/main/java/com/limelight/utils/ServerHelper.java b/app/src/main/java/com/limelight/utils/ServerHelper.java
+index bda0054a..c7809292 100755
+--- a/app/src/main/java/com/limelight/utils/ServerHelper.java
++++ b/app/src/main/java/com/limelight/utils/ServerHelper.java
+@@ -150,10 +150,26 @@ public class ServerHelper {
+             return;
+         }
+ 
++        VirtualDisplayMemory.remember(parent, computer.uuid, app.getAppId(), withVDisplay);
+         Intent intent = createStartIntent(parent, app, computer, managerBinder, withVDisplay);
+         parent.startActivity(intent);
+     }
+ 
++    /** Goes back into the running game, on the same kind of display it was started with. */
++    public static void doResume(
++            Activity parent,
++            NvApp app,
++            ComputerDetails computer,
++            ComputerManagerService.ComputerManagerBinder managerBinder
++    ) {
++        doStart(parent, app, computer, managerBinder, resumesOnVDisplay(parent, computer, app.getAppId()));
++    }
++
++    public static boolean resumesOnVDisplay(Context context, ComputerDetails computer, int appId) {
++        return VirtualDisplayMemory.recall(context, computer.uuid, appId,
++                PreferenceConfiguration.readPreferences(context).useVirtualDisplay);
++    }
++
+     public static void doNetworkTest(final Activity parent) {
+         new Thread(new Runnable() {
+             @Override
+diff --git a/app/src/main/java/com/limelight/utils/VirtualDisplayMemory.java b/app/src/main/java/com/limelight/utils/VirtualDisplayMemory.java
+new file mode 100644
+index 00000000..5515ca00
+--- /dev/null
++++ b/app/src/main/java/com/limelight/utils/VirtualDisplayMemory.java
+@@ -0,0 +1,30 @@
++package com.limelight.utils;
++
++import android.content.Context;
++import android.content.SharedPreferences;
++
++/**
++ * Remembers per host whether the last started game got a virtual display. A resume has to ask
++ * for the same kind of display: the host captures nothing when the game is on a virtual display
++ * and the client asks for a physical one.
++ */
++final class VirtualDisplayMemory {
++    private static final String PREFS_NAME = "VirtualDisplayMemory";
++
++    private VirtualDisplayMemory() {}
++
++    static void remember(Context context, String hostUuid, int appId, boolean virtualDisplay) {
++        prefs(context).edit().putString(hostUuid, appId + ":" + virtualDisplay).apply();
++    }
++
++    /** The choice this app was started with, or the fallback if another device started it. */
++    static boolean recall(Context context, String hostUuid, int appId, boolean fallback) {
++        String saved = prefs(context).getString(hostUuid, "");
++        String prefix = appId + ":";
++        return saved.startsWith(prefix) ? Boolean.parseBoolean(saved.substring(prefix.length())) : fallback;
++    }
++
++    private static SharedPreferences prefs(Context context) {
++        return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
++    }
++}
+diff --git a/app/src/test/java/com/limelight/utils/VirtualDisplayMemoryTest.java b/app/src/test/java/com/limelight/utils/VirtualDisplayMemoryTest.java
+new file mode 100644
+index 00000000..b9de0da6
+--- /dev/null
++++ b/app/src/test/java/com/limelight/utils/VirtualDisplayMemoryTest.java
+@@ -0,0 +1,36 @@
++package com.limelight.utils;
++
++import static org.junit.Assert.assertFalse;
++import static org.junit.Assert.assertTrue;
++
++import android.content.Context;
++
++import androidx.test.core.app.ApplicationProvider;
++
++import org.junit.Test;
++import org.junit.runner.RunWith;
++import org.robolectric.RobolectricTestRunner;
++import org.robolectric.annotation.Config;
++
++@RunWith(RobolectricTestRunner.class)
++@Config(sdk = 33)
++public class VirtualDisplayMemoryTest {
++    private final Context context = ApplicationProvider.getApplicationContext();
++
++    @Test
++    public void resumeUsesTheDisplayTheGameWasStartedWith() {
++        VirtualDisplayMemory.remember(context, "host", 7, true);
++        assertTrue(VirtualDisplayMemory.recall(context, "host", 7, false));
++
++        VirtualDisplayMemory.remember(context, "host", 7, false);
++        assertFalse(VirtualDisplayMemory.recall(context, "host", 7, true));
++    }
++
++    @Test
++    public void anotherGameOrHostUsesTheSetting() {
++        VirtualDisplayMemory.remember(context, "host", 7, false);
++        assertTrue(VirtualDisplayMemory.recall(context, "host", 70, true));
++        assertTrue(VirtualDisplayMemory.recall(context, "other", 7, true));
++        assertFalse(VirtualDisplayMemory.recall(context, "other", 7, false));
++    }
++}
+-- 
+2.56.1
+
