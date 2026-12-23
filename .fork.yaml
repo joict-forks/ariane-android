@@ -15,4 +15,4 @@ patches:
   - file: 0004-quit-session-on-top.patch
     why: With a remote, Quit Session is the last thing in the stream menu. A setting, off by default, moves it to the top and selects it first.
   - file: 0005-tidy-the-edges-of-the-app-list.patch
-    why: On a TV the scroll bar was drawn over the last column of games, the Search and profile buttons had a shadow cut off square behind their rounded corners, and the name under the selected game was cut off at the bottom.
+    why: On a TV the scroll bar was drawn over the last column of games, the Search and profile buttons had a shadow cut off square behind their rounded corners, and the name under the selected game was cut off at the bottom. On a phone the last column fix left one wide gap between two columns, so phones have their own evenly spaced grid.

@@ -1,21 +1,40 @@
-From 293dba01b3c96f448b87d6115be0e942a630629a Mon Sep 17 00:00:00 2001
+From a28e7bca6524403bed5a11d602e386a2ae3c147c Mon Sep 17 00:00:00 2001
 From: jorisdejosselin <joris@joict.nl>
 Date: Wed, 23 Dec 2026 12:55:13 +0100
 Subject: [PATCH] fix: tidy the edges of the app list on a TV
 
 The scroll bar was drawn over the last column, so the grid now has its own room for it in the screen margin. The Search and profile buttons cast a shadow that was cut off square behind their rounded corners, so they no longer have one. The bottom padding of the grid was replaced by the navigation bar height, which is 0 on a TV, so the name under the selected app was cut off; it is now added to it.
----
- app/src/main/java/com/limelight/utils/UiHelper.java   |  3 ++-
- app/src/main/res/layout/activity_app_view.xml         |  5 +++++
- app/src/main/res/layout/activity_app_view_phone.xml   |  5 +++++
- app/src/main/res/layout/activity_pc_view.xml          |  1 +
- app/src/main/res/layout/activity_pc_view_phone.xml    |  1 +
- app/src/main/res/layout/app_grid_view.xml             |  3 +++
- app/src/main/res/layout/app_grid_view_small.xml       |  3 +++
- app/src/main/res/values/dimens.xml                    |  5 +++++
- .../test/java/com/limelight/ui/AppGridFitsTest.java   | 11 +++++++----
- 9 files changed, 32 insertions(+), 5 deletions(-)
 
+On a phone, spacingWidth put all the free space in one wide gap between two columns. Phones now have their own grid layout that shares it evenly.
+---
+ app/src/main/java/com/limelight/AppView.java  |  3 +-
+ .../java/com/limelight/utils/UiHelper.java    |  3 +-
+ app/src/main/res/layout/activity_app_view.xml |  5 ++
+ .../res/layout/activity_app_view_phone.xml    |  5 ++
+ app/src/main/res/layout/activity_pc_view.xml  |  1 +
+ .../res/layout/activity_pc_view_phone.xml     |  1 +
+ app/src/main/res/layout/app_grid_view.xml     |  3 +
+ .../main/res/layout/app_grid_view_phone.xml   | 22 ++++++
+ .../main/res/layout/app_grid_view_small.xml   |  3 +
+ app/src/main/res/values/dimens.xml            |  5 ++
+ .../com/limelight/ui/AppGridFitsTest.java     | 72 ++++++++++++-------
+ 11 files changed, 97 insertions(+), 26 deletions(-)
+ create mode 100644 app/src/main/res/layout/app_grid_view_phone.xml
+
+diff --git a/app/src/main/java/com/limelight/AppView.java b/app/src/main/java/com/limelight/AppView.java
+index b1e8a1ce..ff1e5b0f 100755
+--- a/app/src/main/java/com/limelight/AppView.java
++++ b/app/src/main/java/com/limelight/AppView.java
+@@ -877,7 +877,8 @@ public class AppView extends AppCompatActivity implements AdapterFragmentCallbac
+     @Override
+     public int getAdapterFragmentLayoutId() {
+         return PreferenceConfiguration.readPreferences(AppView.this).smallIconMode ?
+-                    R.layout.app_grid_view_small : R.layout.app_grid_view;
++                    R.layout.app_grid_view_small :
++                    UiClass.of(this) == UiClass.PHONE ? R.layout.app_grid_view_phone : R.layout.app_grid_view;
+     }
+ 
+     @Override
 diff --git a/app/src/main/java/com/limelight/utils/UiHelper.java b/app/src/main/java/com/limelight/utils/UiHelper.java
 index 63c2d7ef..6e2f97cb 100755
 --- a/app/src/main/java/com/limelight/utils/UiHelper.java
@@ -148,6 +167,34 @@ index 477d4abb..e953f6ce 100755
      android:clipToPadding="false"
      android:clipChildren="false"
      android:gravity="center"/>
+diff --git a/app/src/main/res/layout/app_grid_view_phone.xml b/app/src/main/res/layout/app_grid_view_phone.xml
+new file mode 100644
+index 00000000..dccaec66
+--- /dev/null
++++ b/app/src/main/res/layout/app_grid_view_phone.xml
+@@ -0,0 +1,22 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- The phone version of app_grid_view. With only two or three columns, spacingWidth would leave
++     one wide gap in the middle, so the free space is also shared with the outer edges. That only
++     fits without horizontalSpacing, which auto_fit does not count there. -->
++<GridView xmlns:android="http://schemas.android.com/apk/res/android"
++    android:id="@+id/fragmentView"
++    android:layout_width="fill_parent"
++    android:layout_height="fill_parent"
++    android:numColumns="auto_fit"
++    android:columnWidth="128dp"
++    android:verticalSpacing="24dp"
++    android:stretchMode="spacingWidthUniform"
++    android:focusable="true"
++    android:focusableInTouchMode="true"
++    android:paddingTop="12dp"
++    android:paddingBottom="12dp"
++    android:paddingLeft="@dimen/app_grid_gutter"
++    android:paddingRight="@dimen/app_grid_gutter"
++    android:scrollbarStyle="outsideOverlay"
++    android:clipToPadding="false"
++    android:clipChildren="false"
++    android:gravity="center"/>
 diff --git a/app/src/main/res/layout/app_grid_view_small.xml b/app/src/main/res/layout/app_grid_view_small.xml
 index a60e9900..76be208d 100755
 --- a/app/src/main/res/layout/app_grid_view_small.xml
@@ -179,37 +226,96 @@ index c29a8645..e8aa7845 100755
      <dimen name="focus_ring_width">3dp</dimen>
      <dimen name="focus_ring_radius">16dp</dimen>
 diff --git a/app/src/test/java/com/limelight/ui/AppGridFitsTest.java b/app/src/test/java/com/limelight/ui/AppGridFitsTest.java
-index 547b7c2d..402e0636 100644
+index 547b7c2d..d9af3d95 100644
 --- a/app/src/test/java/com/limelight/ui/AppGridFitsTest.java
 +++ b/app/src/test/java/com/limelight/ui/AppGridFitsTest.java
-@@ -24,12 +24,15 @@ public class AppGridFitsTest {
+@@ -1,5 +1,6 @@
+ package com.limelight.ui;
+ 
++import static org.junit.Assert.assertEquals;
+ import static org.junit.Assert.assertTrue;
+ 
+ import android.view.ContextThemeWrapper;
+@@ -23,32 +24,55 @@ import org.robolectric.annotation.Config;
+ public class AppGridFitsTest {
      private static final int TILE_DP = 128;
  
-     @Test
--    public void everyColumnStaysInsideTheGrid() {
++    private final ContextThemeWrapper context = new ContextThemeWrapper(
++            ApplicationProvider.getApplicationContext(), android.R.style.Theme_Material);
++    // The grid reaches one gutter past the content on each side, for its scroll bar
++    private final int gutter = context.getResources().getDimensionPixelSize(R.dimen.app_grid_gutter);
++
++    @Test
 +    public void everyColumnStaysClearOfTheScrollBar() {
-         ContextThemeWrapper context = new ContextThemeWrapper(
-                 ApplicationProvider.getApplicationContext(), android.R.style.Theme_Material);
- 
--        // 882dp is the width left on a 1080p TV, the rest are phones and tablets
--        for (int width : new int[]{280, 312, 552, 752, 868, 882, 912, 1232}) {
-+        // The grid reaches one gutter past the content on each side, for its scroll bar
-+        int gutter = context.getResources().getDimensionPixelSize(R.dimen.app_grid_gutter);
 +        // 882dp is the content width on a 1080p TV, the rest are phones and tablets
 +        for (int content : new int[]{280, 312, 552, 752, 868, 882, 912, 1232}) {
-+            int width = content + 2 * gutter;
-             GridView grid = (GridView) LayoutInflater.from(context).inflate(R.layout.app_grid_view, null);
-             grid.setAdapter(new ArrayAdapter<String>(context, 0, new String[24]) {
-                 @Override
-@@ -47,7 +50,7 @@ public class AppGridFitsTest {
-             for (int i = 0; i < grid.getChildCount(); i++) {
-                 View tile = grid.getChildAt(i);
-                 assertTrue("tile " + i + " spans " + tile.getLeft() + ".." + tile.getRight() + " in " + width,
++            assertFits(layOut(R.layout.app_grid_view, content));
++            assertFits(layOut(R.layout.app_grid_view_phone, content));
++        }
++    }
++
+     @Test
+-    public void everyColumnStaysInsideTheGrid() {
+-        ContextThemeWrapper context = new ContextThemeWrapper(
+-                ApplicationProvider.getApplicationContext(), android.R.style.Theme_Material);
+-
+-        // 882dp is the width left on a 1080p TV, the rest are phones and tablets
+-        for (int width : new int[]{280, 312, 552, 752, 868, 882, 912, 1232}) {
+-            GridView grid = (GridView) LayoutInflater.from(context).inflate(R.layout.app_grid_view, null);
+-            grid.setAdapter(new ArrayAdapter<String>(context, 0, new String[24]) {
+-                @Override
+-                public View getView(int position, View convertView, ViewGroup parent) {
+-                    View tile = new View(context);
+-                    tile.setLayoutParams(new GridView.LayoutParams(TILE_DP, 215));
+-                    return tile;
+-                }
+-            });
+-            grid.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+-                    View.MeasureSpec.makeMeasureSpec(400, View.MeasureSpec.EXACTLY));
+-            grid.layout(0, 0, width, 400);
+-
+-            assertTrue(grid.getChildCount() > 0);
+-            for (int i = 0; i < grid.getChildCount(); i++) {
+-                View tile = grid.getChildAt(i);
+-                assertTrue("tile " + i + " spans " + tile.getLeft() + ".." + tile.getRight() + " in " + width,
 -                        tile.getLeft() >= 0 && tile.getRight() <= width);
-+                        tile.getLeft() >= gutter && tile.getRight() <= width - gutter);
++    public void aPhoneSharesTheFreeSpaceEvenly() {
++        // Two and three columns in portrait, and landscape
++        for (int content : new int[]{312, 328, 360, 379, 398, 752}) {
++            GridView grid = layOut(R.layout.app_grid_view_phone, content);
++            int edge = grid.getChildAt(0).getLeft() - gutter;
++            int gap = grid.getChildAt(1).getLeft() - grid.getChildAt(0).getRight();
++            assertEquals("gap and edge at " + content, edge, gap);
++        }
++    }
++
++    private GridView layOut(int layout, int content) {
++        int width = content + 2 * gutter;
++        GridView grid = (GridView) LayoutInflater.from(context).inflate(layout, null);
++        grid.setAdapter(new ArrayAdapter<String>(context, 0, new String[24]) {
++            @Override
++            public View getView(int position, View convertView, ViewGroup parent) {
++                View tile = new View(context);
++                tile.setLayoutParams(new GridView.LayoutParams(TILE_DP, 215));
++                return tile;
              }
++        });
++        grid.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
++                View.MeasureSpec.makeMeasureSpec(400, View.MeasureSpec.EXACTLY));
++        grid.layout(0, 0, width, 400);
++        return grid;
++    }
++
++    private void assertFits(GridView grid) {
++        int width = grid.getWidth();
++        assertTrue(grid.getChildCount() > 0);
++        for (int i = 0; i < grid.getChildCount(); i++) {
++            View tile = grid.getChildAt(i);
++            assertTrue("tile " + i + " spans " + tile.getLeft() + ".." + tile.getRight() + " in " + width,
++                    tile.getLeft() >= gutter && tile.getRight() <= width - gutter);
          }
      }
+ }
 -- 
 2.56.1
 
