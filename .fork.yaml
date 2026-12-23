@@ -10,3 +10,5 @@ patches:
     why: On a TV the last column of the game grid ran off the screen, because the grid's spacing mode adds outer margins that the automatic column count ignores.
   - file: 0002-resume-on-the-display-it-was-started-on.patch
     why: Resume always asked for a physical display. For a game on a virtual display Vibepollo then captures nothing and the client says "No video received from host". The app now remembers which display each host's last game was started on.
+  - file: 0003-change-settings-from-adb.patch
+    why: Settings could only be changed on the TV with the remote. Now "adb shell content call --uri content://com.limelight.ariane.settings --method list|get|set|reset" does it from a command line, for adb only.
