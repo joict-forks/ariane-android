@@ -1,0 +1,215 @@
+From 293dba01b3c96f448b87d6115be0e942a630629a Mon Sep 17 00:00:00 2001
+From: jorisdejosselin <joris@joict.nl>
+Date: Wed, 23 Dec 2026 12:55:13 +0100
+Subject: [PATCH] fix: tidy the edges of the app list on a TV
+
+The scroll bar was drawn over the last column, so the grid now has its own room for it in the screen margin. The Search and profile buttons cast a shadow that was cut off square behind their rounded corners, so they no longer have one. The bottom padding of the grid was replaced by the navigation bar height, which is 0 on a TV, so the name under the selected app was cut off; it is now added to it.
+---
+ app/src/main/java/com/limelight/utils/UiHelper.java   |  3 ++-
+ app/src/main/res/layout/activity_app_view.xml         |  5 +++++
+ app/src/main/res/layout/activity_app_view_phone.xml   |  5 +++++
+ app/src/main/res/layout/activity_pc_view.xml          |  1 +
+ app/src/main/res/layout/activity_pc_view_phone.xml    |  1 +
+ app/src/main/res/layout/app_grid_view.xml             |  3 +++
+ app/src/main/res/layout/app_grid_view_small.xml       |  3 +++
+ app/src/main/res/values/dimens.xml                    |  5 +++++
+ .../test/java/com/limelight/ui/AppGridFitsTest.java   | 11 +++++++----
+ 9 files changed, 32 insertions(+), 5 deletions(-)
+
+diff --git a/app/src/main/java/com/limelight/utils/UiHelper.java b/app/src/main/java/com/limelight/utils/UiHelper.java
+index 63c2d7ef..6e2f97cb 100755
+--- a/app/src/main/java/com/limelight/utils/UiHelper.java
++++ b/app/src/main/java/com/limelight/utils/UiHelper.java
+@@ -108,13 +108,14 @@ public class UiHelper {
+     public static void applyStatusBarPadding(View view) {
+         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+             // This applies the padding that we omitted in notifyNewRootView() on Q
++            final int ownBottomPadding = view.getPaddingBottom();
+             view.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
+                 @Override
+                 public WindowInsets onApplyWindowInsets(View view, WindowInsets windowInsets) {
+                     view.setPadding(view.getPaddingLeft(),
+                             view.getPaddingTop(),
+                             view.getPaddingRight(),
+-                            windowInsets.getTappableElementInsets().bottom);
++                            ownBottomPadding + windowInsets.getTappableElementInsets().bottom);
+                     return windowInsets;
+                 }
+             });
+diff --git a/app/src/main/res/layout/activity_app_view.xml b/app/src/main/res/layout/activity_app_view.xml
+index e0fe8b63..334158a1 100755
+--- a/app/src/main/res/layout/activity_app_view.xml
++++ b/app/src/main/res/layout/activity_app_view.xml
+@@ -5,6 +5,7 @@
+     xmlns:app="http://schemas.android.com/apk/res-auto"
+     android:layout_width="match_parent"
+     android:layout_height="match_parent"
++    android:clipToPadding="false"
+     android:paddingLeft="24dp"
+     android:paddingRight="24dp"
+     android:paddingTop="16dp"
+@@ -38,6 +39,7 @@
+             android:layout_marginRight="12dp"
+             android:foreground="@drawable/focus_ring"
+             android:text="@string/applist_search"
++            android:stateListAnimator="@null"
+             app:elevation="0dp"
+             app:icon="@drawable/ic_search" />
+ 
+@@ -47,6 +49,7 @@
+             android:layout_height="wrap_content"
+             android:contentDescription="@string/profile_manager_choose_profile"
+             android:foreground="@drawable/focus_ring"
++            android:stateListAnimator="@null"
+             app:elevation="0dp"
+             app:icon="@drawable/ic_profiles" />
+     </LinearLayout>
+@@ -130,6 +133,8 @@
+         android:id="@+id/appFragmentContainer"
+         android:layout_width="match_parent"
+         android:layout_height="match_parent"
++        android:layout_marginLeft="@dimen/app_grid_gutter_outset"
++        android:layout_marginRight="@dimen/app_grid_gutter_outset"
+         android:layout_below="@id/allAppsLabel"
+         android:layout_alignParentBottom="true" />
+ 
+diff --git a/app/src/main/res/layout/activity_app_view_phone.xml b/app/src/main/res/layout/activity_app_view_phone.xml
+index defc1812..c6f093ab 100644
+--- a/app/src/main/res/layout/activity_app_view_phone.xml
++++ b/app/src/main/res/layout/activity_app_view_phone.xml
+@@ -6,6 +6,7 @@
+     xmlns:app="http://schemas.android.com/apk/res-auto"
+     android:layout_width="match_parent"
+     android:layout_height="match_parent"
++    android:clipToPadding="false"
+     android:paddingLeft="16dp"
+     android:paddingRight="16dp"
+     android:paddingTop="8dp"
+@@ -39,6 +40,7 @@
+             android:layout_marginRight="8dp"
+             android:contentDescription="@string/applist_search"
+             android:foreground="@drawable/focus_ring"
++            android:stateListAnimator="@null"
+             app:elevation="0dp"
+             app:icon="@drawable/ic_search" />
+ 
+@@ -48,6 +50,7 @@
+             android:layout_height="wrap_content"
+             android:contentDescription="@string/profile_manager_choose_profile"
+             android:foreground="@drawable/focus_ring"
++            android:stateListAnimator="@null"
+             app:elevation="0dp"
+             app:icon="@drawable/ic_profiles" />
+     </LinearLayout>
+@@ -129,6 +132,8 @@
+         android:id="@+id/appFragmentContainer"
+         android:layout_width="match_parent"
+         android:layout_height="match_parent"
++        android:layout_marginLeft="@dimen/app_grid_gutter_outset"
++        android:layout_marginRight="@dimen/app_grid_gutter_outset"
+         android:layout_alignParentBottom="true"
+         android:layout_below="@id/allAppsLabel" />
+ </RelativeLayout>
+diff --git a/app/src/main/res/layout/activity_pc_view.xml b/app/src/main/res/layout/activity_pc_view.xml
+index 2f47ab43..b0d4ac7e 100755
+--- a/app/src/main/res/layout/activity_pc_view.xml
++++ b/app/src/main/res/layout/activity_pc_view.xml
+@@ -39,6 +39,7 @@
+             android:layout_marginRight="12dp"
+             android:contentDescription="@string/profile_manager_choose_profile"
+             android:foreground="@drawable/focus_ring"
++            android:stateListAnimator="@null"
+             app:elevation="0dp"
+             app:icon="@drawable/ic_profiles" />
+ 
+diff --git a/app/src/main/res/layout/activity_pc_view_phone.xml b/app/src/main/res/layout/activity_pc_view_phone.xml
+index d004d463..091d646a 100644
+--- a/app/src/main/res/layout/activity_pc_view_phone.xml
++++ b/app/src/main/res/layout/activity_pc_view_phone.xml
+@@ -40,6 +40,7 @@
+             android:layout_marginRight="8dp"
+             android:contentDescription="@string/profile_manager_choose_profile"
+             android:foreground="@drawable/focus_ring"
++            android:stateListAnimator="@null"
+             app:elevation="0dp"
+             app:icon="@drawable/ic_profiles" />
+ 
+diff --git a/app/src/main/res/layout/app_grid_view.xml b/app/src/main/res/layout/app_grid_view.xml
+index 477d4abb..e953f6ce 100755
+--- a/app/src/main/res/layout/app_grid_view.xml
++++ b/app/src/main/res/layout/app_grid_view.xml
+@@ -14,6 +14,9 @@
+     android:focusableInTouchMode="true"
+     android:paddingTop="12dp"
+     android:paddingBottom="12dp"
++    android:paddingLeft="@dimen/app_grid_gutter"
++    android:paddingRight="@dimen/app_grid_gutter"
++    android:scrollbarStyle="outsideOverlay"
+     android:clipToPadding="false"
+     android:clipChildren="false"
+     android:gravity="center"/>
+diff --git a/app/src/main/res/layout/app_grid_view_small.xml b/app/src/main/res/layout/app_grid_view_small.xml
+index a60e9900..76be208d 100755
+--- a/app/src/main/res/layout/app_grid_view_small.xml
++++ b/app/src/main/res/layout/app_grid_view_small.xml
+@@ -8,5 +8,8 @@
+     android:stretchMode="spacingWidthUniform"
+     android:focusable="true"
+     android:focusableInTouchMode="true"
++    android:paddingLeft="@dimen/app_grid_gutter"
++    android:paddingRight="@dimen/app_grid_gutter"
++    android:scrollbarStyle="outsideOverlay"
+     android:clipToPadding="false"
+     android:gravity="center"/>
+\ No newline at end of file
+diff --git a/app/src/main/res/values/dimens.xml b/app/src/main/res/values/dimens.xml
+index c29a8645..e8aa7845 100755
+--- a/app/src/main/res/values/dimens.xml
++++ b/app/src/main/res/values/dimens.xml
+@@ -6,6 +6,11 @@
+     <dimen name="tv_channel_logo_width">80dp</dimen>
+     <dimen name="tv_channel_logo_height">80dp</dimen>
+ 
++    <!-- Room beside the app grid for its scroll bar. The grid reaches this far into the screen
++         margin, so the posters stay in line with the title and the buttons above them. -->
++    <dimen name="app_grid_gutter">16dp</dimen>
++    <dimen name="app_grid_gutter_outset">-16dp</dimen>
++
+     <!-- D-pad focus indicator -->
+     <dimen name="focus_ring_width">3dp</dimen>
+     <dimen name="focus_ring_radius">16dp</dimen>
+diff --git a/app/src/test/java/com/limelight/ui/AppGridFitsTest.java b/app/src/test/java/com/limelight/ui/AppGridFitsTest.java
+index 547b7c2d..402e0636 100644
+--- a/app/src/test/java/com/limelight/ui/AppGridFitsTest.java
++++ b/app/src/test/java/com/limelight/ui/AppGridFitsTest.java
+@@ -24,12 +24,15 @@ public class AppGridFitsTest {
+     private static final int TILE_DP = 128;
+ 
+     @Test
+-    public void everyColumnStaysInsideTheGrid() {
++    public void everyColumnStaysClearOfTheScrollBar() {
+         ContextThemeWrapper context = new ContextThemeWrapper(
+                 ApplicationProvider.getApplicationContext(), android.R.style.Theme_Material);
+ 
+-        // 882dp is the width left on a 1080p TV, the rest are phones and tablets
+-        for (int width : new int[]{280, 312, 552, 752, 868, 882, 912, 1232}) {
++        // The grid reaches one gutter past the content on each side, for its scroll bar
++        int gutter = context.getResources().getDimensionPixelSize(R.dimen.app_grid_gutter);
++        // 882dp is the content width on a 1080p TV, the rest are phones and tablets
++        for (int content : new int[]{280, 312, 552, 752, 868, 882, 912, 1232}) {
++            int width = content + 2 * gutter;
+             GridView grid = (GridView) LayoutInflater.from(context).inflate(R.layout.app_grid_view, null);
+             grid.setAdapter(new ArrayAdapter<String>(context, 0, new String[24]) {
+                 @Override
+@@ -47,7 +50,7 @@ public class AppGridFitsTest {
+             for (int i = 0; i < grid.getChildCount(); i++) {
+                 View tile = grid.getChildAt(i);
+                 assertTrue("tile " + i + " spans " + tile.getLeft() + ".." + tile.getRight() + " in " + width,
+-                        tile.getLeft() >= 0 && tile.getRight() <= width);
++                        tile.getLeft() >= gutter && tile.getRight() <= width - gutter);
+             }
+         }
+     }
+-- 
+2.56.1
+
