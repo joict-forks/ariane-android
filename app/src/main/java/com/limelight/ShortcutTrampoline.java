@@ -196,7 +196,8 @@ public class ShortcutTrampoline extends AppCompatActivity {
                                                 // If a game is running, we'll make the stream the top level activity
                                                 if (details.runningGameId != 0) {
                                                     intentStack.add(ServerHelper.createStartIntent(ShortcutTrampoline.this,
-                                                            new NvApp(null, null, details.runningGameId, false), details, managerBinder, prefConfig.useVirtualDisplay));
+                                                            new NvApp(null, null, details.runningGameId, false), details, managerBinder,
+                                                            ServerHelper.resumesOnVDisplay(ShortcutTrampoline.this, details, details.runningGameId)));
                                                 }
 
                                                 // Now start the activities

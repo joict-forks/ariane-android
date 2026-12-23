@@ -571,6 +571,11 @@ public class AppView extends AppCompatActivity implements AdapterFragmentCallbac
 
             case START_OR_RESUME_ID:
             case START_WITH_VDISPLAY: {
+                if (lastRunningAppId == app.app.getAppId()) {
+                    ServerHelper.doResume(AppView.this, app.app, computer, managerBinder);
+                    return true;
+                }
+
                 boolean withVDiaplay = itemId == START_WITH_VDISPLAY;
                 if (withVDiaplay && !(computer.vDisplaySupported && computer.vDisplayDriverReady)) {
                     UiHelper.displayVdisplayConfirmationDialog(
@@ -580,7 +585,6 @@ public class AppView extends AppCompatActivity implements AdapterFragmentCallbac
                             null
                     );
                 } else {
-                    // Resume is the same as start for us
                     ServerHelper.doStart(AppView.this, app.app, computer, managerBinder, withVDiaplay);
                 }
                 return true;
@@ -855,7 +859,7 @@ public class AppView extends AppCompatActivity implements AdapterFragmentCallbac
 
         View resumeButton = findViewById(R.id.runningResume);
         resumeButton.setOnClickListener(v ->
-                ServerHelper.doStart(AppView.this, runningApp.app, computer, managerBinder, false));
+                ServerHelper.doResume(AppView.this, runningApp.app, computer, managerBinder));
         findViewById(R.id.runningQuit).setOnClickListener(v -> confirmQuit(runningApp));
 
         banner.setVisibility(View.VISIBLE);
@@ -890,7 +894,7 @@ public class AppView extends AppCompatActivity implements AdapterFragmentCallbac
                 // Only open the context menu if something is running, otherwise start it
                 if (lastRunningAppId != 0) {
                     if (prefConfig.resumeWithoutConfirm && lastRunningAppId == app.app.getAppId()) {
-                        ServerHelper.doStart(AppView.this, app.app, computer, managerBinder, prefConfig.useVirtualDisplay);
+                        ServerHelper.doResume(AppView.this, app.app, computer, managerBinder);
                     } else {
                         ContextMenuPanel.show(AppView.this, (AbsListView) arg0, arg1);
                     }

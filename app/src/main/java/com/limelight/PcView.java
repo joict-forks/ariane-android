@@ -971,7 +971,7 @@ public class PcView extends AppCompatActivity implements AdapterFragmentCallback
             return;
         }
 
-        ServerHelper.doStart(this, new NvApp("app", null, details.runningGameId, false), details, managerBinder, false);
+        ServerHelper.doResume(this, new NvApp("app", null, details.runningGameId, false), details, managerBinder);
     }
 
     private void quitRunningApp(ComputerDetails details) {

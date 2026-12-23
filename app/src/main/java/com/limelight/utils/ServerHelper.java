@@ -150,8 +150,24 @@ public class ServerHelper {
             return;
         }
 
+        VirtualDisplayMemory.remember(parent, computer.uuid, app.getAppId(), withVDisplay);
         Intent intent = createStartIntent(parent, app, computer, managerBinder, withVDisplay);
         parent.startActivity(intent);
+    }
+
+    /** Goes back into the running game, on the same kind of display it was started with. */
+    public static void doResume(
+            Activity parent,
+            NvApp app,
+            ComputerDetails computer,
+            ComputerManagerService.ComputerManagerBinder managerBinder
+    ) {
+        doStart(parent, app, computer, managerBinder, resumesOnVDisplay(parent, computer, app.getAppId()));
+    }
+
+    public static boolean resumesOnVDisplay(Context context, ComputerDetails computer, int appId) {
+        return VirtualDisplayMemory.recall(context, computer.uuid, appId,
+                PreferenceConfiguration.readPreferences(context).useVirtualDisplay);
     }
 
     public static void doNetworkTest(final Activity parent) {
