@@ -1,0 +1,229 @@
+From 4f2c6a4e7878e1cd40b5b3da5931445f753b5fd6 Mon Sep 17 00:00:00 2001
+From: jorisdejosselin <joris@joict.nl>
+Date: Wed, 23 Dec 2026 12:48:51 +0100
+Subject: [PATCH] feat: optionally show Quit Session at the top of the stream
+ menu
+
+With a remote, Quit Session was the last thing in the stream menu, below every other option. A new setting, off by default, moves Disconnect and Quit Session to the top and selects Quit Session first.
+---
+ app/src/main/java/com/limelight/GameMenu.java | 14 ++-
+ .../preferences/PreferenceConfiguration.java  |  4 +
+ .../preferences/SettingsSections.java         |  2 +-
+ app/src/main/res/values/strings.xml           |  2 +
+ app/src/main/res/xml/preferences.xml          |  7 ++
+ .../com/limelight/GameMenuQuitOnTopTest.java  | 88 +++++++++++++++++++
+ 6 files changed, 114 insertions(+), 3 deletions(-)
+ create mode 100644 app/src/test/java/com/limelight/GameMenuQuitOnTopTest.java
+
+diff --git a/app/src/main/java/com/limelight/GameMenu.java b/app/src/main/java/com/limelight/GameMenu.java
+index 37b74676..cbd56d17 100755
+--- a/app/src/main/java/com/limelight/GameMenu.java
++++ b/app/src/main/java/com/limelight/GameMenu.java
+@@ -117,6 +117,8 @@ public class GameMenu implements Game.GameMenuCallbacks {
+     private View panelKeysSection;
+     private ViewGroup panelKeys;
+     private View panelFooter;
++    private View panelQuit;
++    private boolean quitOnTop;
+     private ScrollView panelScroll;
+     private Runnable panelBack;
+     private GameInputDevice menuDevice;
+@@ -226,7 +228,7 @@ public class GameMenu implements Game.GameMenuCallbacks {
+         panelFooter.setVisibility(keyChips != null ? View.VISIBLE : View.GONE);
+ 
+         panelScroll.scrollTo(0, 0);
+-        View first = panelList.getChildAt(0);
++        View first = quitOnTop && keyChips != null ? panelQuit : panelList.getChildAt(0);
+         if (first != null) {
+             first.requestFocus();
+         }
+@@ -279,10 +281,18 @@ public class GameMenu implements Game.GameMenuCallbacks {
+             hideMenu();
+             game.disconnect();
+         });
+-        root.findViewById(R.id.gamePanelQuit).setOnClickListener(v -> {
++        panelQuit = root.findViewById(R.id.gamePanelQuit);
++        panelQuit.setOnClickListener(v -> {
+             hideMenu();
+             game.quit();
+         });
++        quitOnTop = PreferenceConfiguration.readPreferences(game).quitSessionOnTop;
++        if (quitOnTop) {
++            // Between the subtitle and the options
++            ViewGroup panel = (ViewGroup) panelFooter.getParent();
++            panel.removeView(panelFooter);
++            panel.addView(panelFooter, panel.indexOfChild(panelScroll));
++        }
+         dialog.setContentView(root);
+ 
+         // Back (or B on a gamepad) steps up to the parent menu, and closes the top one
+diff --git a/app/src/main/java/com/limelight/preferences/PreferenceConfiguration.java b/app/src/main/java/com/limelight/preferences/PreferenceConfiguration.java
+index 6bda9749..5bf61668 100755
+--- a/app/src/main/java/com/limelight/preferences/PreferenceConfiguration.java
++++ b/app/src/main/java/com/limelight/preferences/PreferenceConfiguration.java
+@@ -127,6 +127,7 @@ public class PreferenceConfiguration {
+     private static final String CHECKBOX_ENABLE_QUIT_DIALOG = "checkbox_enable_quit_dialog";
+ 
+     private static final String CHECKBOX_HIDE_MENU_TRIGGER_WITH_GAMEPAD = "checkbox_hide_menu_trigger_when_gamepad";
++    private static final String CHECKBOX_QUIT_SESSION_ON_TOP = "checkbox_quit_session_on_top";
+ 
+     private static final String CHECKBOX_SHOW_OVERLAY_ZOOM_TOGGLE_BUTTON = "checkbox_show_overlay_zoom_toggle_button";
+ 
+@@ -302,6 +303,8 @@ public class PreferenceConfiguration {
+     public boolean enableFloatingButton;
+     public boolean enableMenuHandle;
+     public boolean hideMenuTriggerWithGamepad;
++    // Show Disconnect and Quit Session above the options of the stream menu
++    public boolean quitSessionOnTop;
+     public boolean showOverlayZoomToggleButton;
+ 
+     //Invert video width/height
+@@ -905,6 +908,7 @@ private static int getFramePacingValue(Context context) {
+         config.enableFloatingButton = MENU_TRIGGER_FLOATING.equals(config.menuTrigger);
+         config.enableMenuHandle = MENU_TRIGGER_HANDLE.equals(config.menuTrigger);
+         config.hideMenuTriggerWithGamepad = prefs.getBoolean(CHECKBOX_HIDE_MENU_TRIGGER_WITH_GAMEPAD, true);
++        config.quitSessionOnTop = prefs.getBoolean(CHECKBOX_QUIT_SESSION_ON_TOP, false);
+         config.showOverlayZoomToggleButton = prefs.getBoolean(CHECKBOX_SHOW_OVERLAY_ZOOM_TOGGLE_BUTTON, DEFAULT_SHOW_OVERLAY_TOGGLE_BUTTON);
+         config.autoOrientation = prefs.getBoolean(CHECKBOX_AUTO_ORIENTATION,false);
+         config.autoInvertVideoResolution = prefs.getBoolean(AUTO_INVERT_VIDEO_RESOLUTION_PREF_STRING, DEFAULT_AUTO_INVERT_VIDEO_RESOLUTION);
+diff --git a/app/src/main/java/com/limelight/preferences/SettingsSections.java b/app/src/main/java/com/limelight/preferences/SettingsSections.java
+index c640c926..4eda0f44 100644
+--- a/app/src/main/java/com/limelight/preferences/SettingsSections.java
++++ b/app/src/main/java/com/limelight/preferences/SettingsSections.java
+@@ -136,7 +136,7 @@ final class SettingsSections {
+                     new Section("section_ui_general", R.string.section_ui_general, R.string.section_ui_general_summary,
+                             R.drawable.ic_settings_appearance, R.color.section_blue,
+                             "list_theme_mode", "list_interface_mode", "list_languages", "checkbox_resume_without_confirm", "checkbox_enable_quit_dialog",
+-                            "list_menu_trigger", "checkbox_hide_menu_trigger_when_gamepad", "checkbox_full_screen", "checkbox_disable_warnings",
++                            "list_menu_trigger", "checkbox_hide_menu_trigger_when_gamepad", "checkbox_quit_session_on_top", "checkbox_full_screen", "checkbox_disable_warnings",
+                             "checkbox_enable_post_stream_toast", "checkbox_small_icon_mode", "checkbox_enable_pip"),
+                     new Section("section_ui_keyboard", R.string.section_ui_keyboard, R.string.section_ui_keyboard_summary,
+                             R.drawable.ic_fullscreen_keyboard, R.color.section_violet,
+diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
+index 080f9d91..a5b2e44d 100755
+--- a/app/src/main/res/values/strings.xml
++++ b/app/src/main/res/values/strings.xml
+@@ -518,6 +518,8 @@
+     <string name="menu_trigger_none">Nothing on screen</string>
+     <string name="title_checkbox_hide_menu_trigger_when_gamepad">Hide while a gamepad is connected</string>
+     <string name="summary_checkbox_hide_menu_trigger_when_gamepad">With a gamepad, open the menu by tapping Start and then holding it. Needs Back Menu.</string>
++    <string name="title_checkbox_quit_session_on_top">Quit Session at the top</string>
++    <string name="summary_checkbox_quit_session_on_top">Show Disconnect and Quit Session at the top of the stream menu, with Quit Session selected first.</string>
+     <string name="title_list_interface_mode">Interface</string>
+     <string name="summary_list_interface_mode">Automatic picks the layout for your device. Choose TV or Touch to override it.</string>
+     <string name="interface_mode_auto">Automatic</string>
+diff --git a/app/src/main/res/xml/preferences.xml b/app/src/main/res/xml/preferences.xml
+index 562f5950..348d3079 100755
+--- a/app/src/main/res/xml/preferences.xml
++++ b/app/src/main/res/xml/preferences.xml
+@@ -604,6 +604,13 @@
+             android:summary="@string/summary_checkbox_hide_menu_trigger_when_gamepad"
+             android:title="@string/title_checkbox_hide_menu_trigger_when_gamepad"
+             app:iconSpaceReserved="false" />
++        <CheckBoxPreference
++            android:dependency="checkbox_enable_quit_dialog"
++            android:defaultValue="false"
++            android:key="checkbox_quit_session_on_top"
++            android:summary="@string/summary_checkbox_quit_session_on_top"
++            android:title="@string/title_checkbox_quit_session_on_top"
++            app:iconSpaceReserved="false" />
+         <CheckBoxPreference
+             android:key="checkbox_full_screen"
+             android:title="@string/title_checkbox_full_screen"
+diff --git a/app/src/test/java/com/limelight/GameMenuQuitOnTopTest.java b/app/src/test/java/com/limelight/GameMenuQuitOnTopTest.java
+new file mode 100644
+index 00000000..958e00e4
+--- /dev/null
++++ b/app/src/test/java/com/limelight/GameMenuQuitOnTopTest.java
+@@ -0,0 +1,88 @@
++package com.limelight;
++
++import static org.junit.Assert.assertEquals;
++import static org.junit.Assert.assertFalse;
++import static org.junit.Assert.assertTrue;
++
++import android.app.Activity;
++import android.app.Dialog;
++import android.view.View;
++import android.view.ViewGroup;
++
++import androidx.preference.PreferenceManager;
++
++import com.limelight.preferences.PreferenceConfiguration;
++import com.limelight.shadows.ShadowGameManager;
++import com.limelight.shadows.ShadowMoonBridge;
++
++import org.junit.Before;
++import org.junit.Test;
++import org.junit.runner.RunWith;
++import org.robolectric.Robolectric;
++import org.robolectric.RobolectricTestRunner;
++import org.robolectric.annotation.Config;
++import org.robolectric.shadows.ShadowDialog;
++import org.robolectric.util.ReflectionHelpers;
++
++@RunWith(RobolectricTestRunner.class)
++@Config(sdk = 33, qualifiers = "w960dp-h540dp-land-television-notouch",
++        shadows = {ShadowMoonBridge.class, ShadowGameManager.class})
++public class GameMenuQuitOnTopTest {
++    private Game game;
++    private Activity screen;
++
++    @Before
++    public void setUp() {
++        // Not created, so no stream is started: the menu only needs its resources and settings
++        game = Robolectric.buildActivity(Game.class).get();
++        ReflectionHelpers.setField(game, "prefConfig", PreferenceConfiguration.readPreferences(game));
++        screen = Robolectric.buildActivity(Activity.class).setup().get();
++    }
++
++    private Dialog open() {
++        new GameMenu(game, screen).showMenu(null);
++        return ShadowDialog.getLatestDialog();
++    }
++
++    private void quitOnTop() {
++        PreferenceManager.getDefaultSharedPreferences(game).edit()
++                .putBoolean("checkbox_quit_session_on_top", true).commit();
++    }
++
++    private static int position(Dialog menu, int id) {
++        View view = menu.findViewById(id);
++        return ((ViewGroup) view.getParent()).indexOfChild(view);
++    }
++
++    @Test
++    public void byDefaultTheButtonsAreAtTheBottom() {
++        Dialog menu = open();
++
++        assertTrue(position(menu, R.id.gamePanelFooter) > position(menu, R.id.gamePanelScroll));
++        assertFalse(menu.findViewById(R.id.gamePanelQuit).isFocused());
++        assertTrue(((ViewGroup) menu.findViewById(R.id.gamePanelList)).getChildAt(0).isFocused());
++    }
++
++    @Test
++    public void theSettingPutsThemOnTopWithQuitSelected() {
++        quitOnTop();
++        Dialog menu = open();
++
++        assertTrue(position(menu, R.id.gamePanelFooter) > position(menu, R.id.gamePanelSubtitle));
++        assertTrue(position(menu, R.id.gamePanelFooter) < position(menu, R.id.gamePanelScroll));
++        assertTrue(menu.findViewById(R.id.gamePanelQuit).isFocused());
++    }
++
++    @Test
++    public void aSubmenuStillStartsAtItsFirstOption() {
++        quitOnTop();
++        Dialog menu = open();
++        ViewGroup list = menu.findViewById(R.id.gamePanelList);
++
++        // More options is the last one
++        list.getChildAt(list.getChildCount() - 1).performClick();
++
++        assertEquals(View.GONE, menu.findViewById(R.id.gamePanelFooter).getVisibility());
++        assertTrue(list.getChildAt(0).isFocused());
++    }
++}
+-- 
+2.56.1
+
