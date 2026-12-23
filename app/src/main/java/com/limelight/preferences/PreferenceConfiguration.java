@@ -127,6 +127,7 @@ public class PreferenceConfiguration {
     private static final String CHECKBOX_ENABLE_QUIT_DIALOG = "checkbox_enable_quit_dialog";
 
     private static final String CHECKBOX_HIDE_MENU_TRIGGER_WITH_GAMEPAD = "checkbox_hide_menu_trigger_when_gamepad";
+    private static final String CHECKBOX_QUIT_SESSION_ON_TOP = "checkbox_quit_session_on_top";
 
     private static final String CHECKBOX_SHOW_OVERLAY_ZOOM_TOGGLE_BUTTON = "checkbox_show_overlay_zoom_toggle_button";
 
@@ -302,6 +303,8 @@ public class PreferenceConfiguration {
     public boolean enableFloatingButton;
     public boolean enableMenuHandle;
     public boolean hideMenuTriggerWithGamepad;
+    // Show Disconnect and Quit Session above the options of the stream menu
+    public boolean quitSessionOnTop;
     public boolean showOverlayZoomToggleButton;
 
     //Invert video width/height
@@ -905,6 +908,7 @@ private static int getFramePacingValue(Context context) {
         config.enableFloatingButton = MENU_TRIGGER_FLOATING.equals(config.menuTrigger);
         config.enableMenuHandle = MENU_TRIGGER_HANDLE.equals(config.menuTrigger);
         config.hideMenuTriggerWithGamepad = prefs.getBoolean(CHECKBOX_HIDE_MENU_TRIGGER_WITH_GAMEPAD, true);
+        config.quitSessionOnTop = prefs.getBoolean(CHECKBOX_QUIT_SESSION_ON_TOP, false);
         config.showOverlayZoomToggleButton = prefs.getBoolean(CHECKBOX_SHOW_OVERLAY_ZOOM_TOGGLE_BUTTON, DEFAULT_SHOW_OVERLAY_TOGGLE_BUTTON);
         config.autoOrientation = prefs.getBoolean(CHECKBOX_AUTO_ORIENTATION,false);
         config.autoInvertVideoResolution = prefs.getBoolean(AUTO_INVERT_VIDEO_RESOLUTION_PREF_STRING, DEFAULT_AUTO_INVERT_VIDEO_RESOLUTION);

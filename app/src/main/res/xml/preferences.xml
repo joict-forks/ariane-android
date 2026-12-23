@@ -605,6 +605,13 @@
             android:title="@string/title_checkbox_hide_menu_trigger_when_gamepad"
             app:iconSpaceReserved="false" />
         <CheckBoxPreference
+            android:dependency="checkbox_enable_quit_dialog"
+            android:defaultValue="false"
+            android:key="checkbox_quit_session_on_top"
+            android:summary="@string/summary_checkbox_quit_session_on_top"
+            android:title="@string/title_checkbox_quit_session_on_top"
+            app:iconSpaceReserved="false" />
+        <CheckBoxPreference
             android:key="checkbox_full_screen"
             android:title="@string/title_checkbox_full_screen"
             android:summary="@string/summary_checkbox_full_screen"

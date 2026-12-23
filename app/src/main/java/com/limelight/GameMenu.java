@@ -117,6 +117,8 @@ public class GameMenu implements Game.GameMenuCallbacks {
     private View panelKeysSection;
     private ViewGroup panelKeys;
     private View panelFooter;
+    private View panelQuit;
+    private boolean quitOnTop;
     private ScrollView panelScroll;
     private Runnable panelBack;
     private GameInputDevice menuDevice;
@@ -226,7 +228,7 @@ public class GameMenu implements Game.GameMenuCallbacks {
         panelFooter.setVisibility(keyChips != null ? View.VISIBLE : View.GONE);
 
         panelScroll.scrollTo(0, 0);
-        View first = panelList.getChildAt(0);
+        View first = quitOnTop && keyChips != null ? panelQuit : panelList.getChildAt(0);
         if (first != null) {
             first.requestFocus();
         }
@@ -279,10 +281,18 @@ public class GameMenu implements Game.GameMenuCallbacks {
             hideMenu();
             game.disconnect();
         });
-        root.findViewById(R.id.gamePanelQuit).setOnClickListener(v -> {
+        panelQuit = root.findViewById(R.id.gamePanelQuit);
+        panelQuit.setOnClickListener(v -> {
             hideMenu();
             game.quit();
         });
+        quitOnTop = PreferenceConfiguration.readPreferences(game).quitSessionOnTop;
+        if (quitOnTop) {
+            // Between the subtitle and the options
+            ViewGroup panel = (ViewGroup) panelFooter.getParent();
+            panel.removeView(panelFooter);
+            panel.addView(panelFooter, panel.indexOfChild(panelScroll));
+        }
         dialog.setContentView(root);
 
         // Back (or B on a gamepad) steps up to the parent menu, and closes the top one

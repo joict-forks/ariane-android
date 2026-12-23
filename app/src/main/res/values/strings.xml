@@ -518,6 +518,8 @@
     <string name="menu_trigger_none">Nothing on screen</string>
     <string name="title_checkbox_hide_menu_trigger_when_gamepad">Hide while a gamepad is connected</string>
     <string name="summary_checkbox_hide_menu_trigger_when_gamepad">With a gamepad, open the menu by tapping Start and then holding it. Needs Back Menu.</string>
+    <string name="title_checkbox_quit_session_on_top">Quit Session at the top</string>
+    <string name="summary_checkbox_quit_session_on_top">Show Disconnect and Quit Session at the top of the stream menu, with Quit Session selected first.</string>
     <string name="title_list_interface_mode">Interface</string>
     <string name="summary_list_interface_mode">Automatic picks the layout for your device. Choose TV or Touch to override it.</string>
     <string name="interface_mode_auto">Automatic</string>
