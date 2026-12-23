@@ -8,5 +8,8 @@
     android:stretchMode="spacingWidthUniform"
     android:focusable="true"
     android:focusableInTouchMode="true"
+    android:paddingLeft="@dimen/app_grid_gutter"
+    android:paddingRight="@dimen/app_grid_gutter"
+    android:scrollbarStyle="outsideOverlay"
     android:clipToPadding="false"
     android:gravity="center"/>

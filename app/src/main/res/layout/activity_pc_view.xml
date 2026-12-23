@@ -39,6 +39,7 @@
             android:layout_marginRight="12dp"
             android:contentDescription="@string/profile_manager_choose_profile"
             android:foreground="@drawable/focus_ring"
+            android:stateListAnimator="@null"
             app:elevation="0dp"
             app:icon="@drawable/ic_profiles" />
 

@@ -24,12 +24,15 @@ public class AppGridFitsTest {
     private static final int TILE_DP = 128;
 
     @Test
-    public void everyColumnStaysInsideTheGrid() {
+    public void everyColumnStaysClearOfTheScrollBar() {
         ContextThemeWrapper context = new ContextThemeWrapper(
                 ApplicationProvider.getApplicationContext(), android.R.style.Theme_Material);
 
-        // 882dp is the width left on a 1080p TV, the rest are phones and tablets
-        for (int width : new int[]{280, 312, 552, 752, 868, 882, 912, 1232}) {
+        // The grid reaches one gutter past the content on each side, for its scroll bar
+        int gutter = context.getResources().getDimensionPixelSize(R.dimen.app_grid_gutter);
+        // 882dp is the content width on a 1080p TV, the rest are phones and tablets
+        for (int content : new int[]{280, 312, 552, 752, 868, 882, 912, 1232}) {
+            int width = content + 2 * gutter;
             GridView grid = (GridView) LayoutInflater.from(context).inflate(R.layout.app_grid_view, null);
             grid.setAdapter(new ArrayAdapter<String>(context, 0, new String[24]) {
                 @Override
@@ -47,7 +50,7 @@ public class AppGridFitsTest {
             for (int i = 0; i < grid.getChildCount(); i++) {
                 View tile = grid.getChildAt(i);
                 assertTrue("tile " + i + " spans " + tile.getLeft() + ".." + tile.getRight() + " in " + width,
-                        tile.getLeft() >= 0 && tile.getRight() <= width);
+                        tile.getLeft() >= gutter && tile.getRight() <= width - gutter);
             }
         }
     }

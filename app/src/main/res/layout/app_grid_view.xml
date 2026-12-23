@@ -14,6 +14,9 @@
     android:focusableInTouchMode="true"
     android:paddingTop="12dp"
     android:paddingBottom="12dp"
+    android:paddingLeft="@dimen/app_grid_gutter"
+    android:paddingRight="@dimen/app_grid_gutter"
+    android:scrollbarStyle="outsideOverlay"
     android:clipToPadding="false"
     android:clipChildren="false"
     android:gravity="center"/>

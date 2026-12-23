@@ -5,6 +5,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:clipToPadding="false"
     android:paddingLeft="24dp"
     android:paddingRight="24dp"
     android:paddingTop="16dp"
@@ -38,6 +39,7 @@
             android:layout_marginRight="12dp"
             android:foreground="@drawable/focus_ring"
             android:text="@string/applist_search"
+            android:stateListAnimator="@null"
             app:elevation="0dp"
             app:icon="@drawable/ic_search" />
 
@@ -47,6 +49,7 @@
             android:layout_height="wrap_content"
             android:contentDescription="@string/profile_manager_choose_profile"
             android:foreground="@drawable/focus_ring"
+            android:stateListAnimator="@null"
             app:elevation="0dp"
             app:icon="@drawable/ic_profiles" />
     </LinearLayout>
@@ -130,6 +133,8 @@
         android:id="@+id/appFragmentContainer"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
+        android:layout_marginLeft="@dimen/app_grid_gutter_outset"
+        android:layout_marginRight="@dimen/app_grid_gutter_outset"
         android:layout_below="@id/allAppsLabel"
         android:layout_alignParentBottom="true" />
 
