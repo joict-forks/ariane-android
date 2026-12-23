@@ -2,6 +2,21 @@
 
 A game streaming client for Android TV and Google TV, built for a 4K TV, a remote or a gamepad, and a surround receiver. It streams games from your PC through [Apollo](https://github.com/ClassicOldSong/Apollo) or [Sunshine](https://github.com/LizardByte/Sunshine). Phones and tablets work too.
 
+![The game list on a TV: cover art in a grid, with the running game and a Resume button at the top](docs/screenshots/tv-games.webp)
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/tv-home.webp" alt="Home screen with the running game and the gaming PCs"><br><b>Home:</b> your PCs, and the game you can resume</td>
+    <td width="50%"><img src="docs/screenshots/tv-stream-menu.webp" alt="Menu on the right side of the screen during a stream"><br><b>In-game menu:</b> press Back while streaming</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/tv-settings.webp" alt="Settings with categories on the left and video quality on the right"><br><b>Settings:</b> sections, shortcuts and search</td>
+    <td width="50%" align="center"><img src="docs/screenshots/phone-home.webp" height="260" alt="Home screen on a phone"><br><b>Phone:</b> its own touch layout</td>
+  </tr>
+</table>
+
+<sub>The games in these pictures are made up.</sub>
+
 ## What's new
 
 - **Material Design 3 TV interface.** Home, apps, settings and the in-game menu were redesigned for the remote, with a clear focus ring and nothing in the TV's overscan area.
@@ -20,6 +35,13 @@ Everything Artemis added on top of Moonlight is still there: Apollo virtual disp
 Get the latest APK from [Releases](https://github.com/kefrens/ariane-android/releases). Most TVs and boxes, including the NVIDIA Shield, use **arm64-v8a**. If it doesn't install, use **armeabi-v7a**.
 
 Test builds of every change on `ariane-main` are on the [Actions](https://github.com/kefrens/ariane-android/actions/workflows/ci.yml) page. They install as **Vega**, next to Ariane.
+
+## Getting started
+
+1. Install [Apollo](https://github.com/ClassicOldSong/Apollo) or [Sunshine](https://github.com/LizardByte/Sunshine) on your gaming PC.
+2. Open Ariane on the same network. Your PC appears under **Hosts**; if it doesn't, choose **Add host** and enter its IP address.
+3. Select the PC and enter the PIN that Ariane shows in the web interface of Apollo or Sunshine.
+4. Pick a game. While you play, **Back** opens the menu, where you can disconnect or quit the session.
 
 ## Building
 
