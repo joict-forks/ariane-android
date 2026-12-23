@@ -1,0 +1,7 @@
+# Managed by fork-keeper. Schema: https://github.com/jorisdejosselin/fork-keeper/blob/main/schema/fork.schema.json
+upstream: kefrens/ariane-android
+why: On a TV the last column of the game grid runs off the screen, and Resume asks for a physical display even when the game was started on a virtual one, so Vibepollo captures nothing ("No video received from host"). Also the base for the user's own further development of the client.
+follow: release
+consumers:
+  - where: NVIDIA Shield (living room) via Obtainium
+    what: NVIDIA Shield (living room)
