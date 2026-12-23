@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The phone version of app_grid_view. With only two or three columns, spacingWidth would leave
+     one wide gap in the middle, so the free space is also shared with the outer edges. That only
+     fits without horizontalSpacing, which auto_fit does not count there. -->
+<GridView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/fragmentView"
+    android:layout_width="fill_parent"
+    android:layout_height="fill_parent"
+    android:numColumns="auto_fit"
+    android:columnWidth="128dp"
+    android:verticalSpacing="24dp"
+    android:stretchMode="spacingWidthUniform"
+    android:focusable="true"
+    android:focusableInTouchMode="true"
+    android:paddingTop="12dp"
+    android:paddingBottom="12dp"
+    android:paddingLeft="@dimen/app_grid_gutter"
+    android:paddingRight="@dimen/app_grid_gutter"
+    android:scrollbarStyle="outsideOverlay"
+    android:clipToPadding="false"
+    android:clipChildren="false"
+    android:gravity="center"/>

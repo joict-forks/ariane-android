@@ -873,7 +873,8 @@ public class AppView extends AppCompatActivity implements AdapterFragmentCallbac
     @Override
     public int getAdapterFragmentLayoutId() {
         return PreferenceConfiguration.readPreferences(AppView.this).smallIconMode ?
-                    R.layout.app_grid_view_small : R.layout.app_grid_view;
+                    R.layout.app_grid_view_small :
+                    UiClass.of(this) == UiClass.PHONE ? R.layout.app_grid_view_phone : R.layout.app_grid_view;
     }
 
     @Override
