@@ -12,3 +12,5 @@ patches:
     why: Resume always asked for a physical display. For a game on a virtual display Vibepollo then captures nothing and the client says "No video received from host". The app now remembers which display each host's last game was started on.
   - file: 0003-change-settings-from-adb.patch
     why: Settings could only be changed on the TV with the remote. Now "adb shell content call --uri content://com.limelight.ariane.settings --method list|get|set|reset" does it from a command line, for adb only.
+  - file: 0004-quit-session-on-top.patch
+    why: With a remote, Quit Session is the last thing in the stream menu. A setting, off by default, moves it to the top and selects it first.
