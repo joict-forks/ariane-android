@@ -66,6 +66,12 @@
             android:enabled="true"
             android:exported="true">
         </provider>
+        <!-- Settings from the command line, for adb only (DUMP is not granted to apps) -->
+        <provider
+            android:name=".preferences.SettingsCommandProvider"
+            android:authorities="${applicationId}.settings"
+            android:exported="true"
+            android:permission="android.permission.DUMP" />
         <receiver android:name=".StartExternalDisplayControlReceiver" />
         <!-- Samsung multi-window support -->
         <uses-library
